@@ -42,7 +42,7 @@ if (isset($_GET["seed"])) {
 	}
 ?>
 <nav>
-	<button type="button" onclick="openPopout('<p>' + this.title + '</p><p>Layout (dropdown in the header): <br>- <b>Grid</b> shows the board as a square, which gets tiny on small screens. <br>- <b>Wrap</b> fills the screen width and scrolls down, best on phones. <br>- <b>Tight</b> packs the words in one line each, as narrow as possible. <br>&quot;N lines&quot; limits how many lines of a long word are shown, <br>&quot;Reflow&quot; fills gaps when items merge, and <br>&quot;Order&quot; moves the biggest clusters to the front.</p>')" title="<?php echo $mode == 'chain' ? 'Link the words two at a time into one closed chain, clicking one after the other. Every item has exactly two neighbours to which it is linked in a unique way.' : 'Combine items two at a time into categories, clicking one after the other.' ?>">?</button> Combinations:&nbsp;<span id="score"><?php echo $state['score'] ?></span> Mistakes:&nbsp;<span id="mistakes"><?php echo $state['mistakes'] ?></span>
+	<button type="button" onclick="openPopout('<p>' + this.title + ' The selected item stays in view at the bottom; click it to deselect. Drag an item sideways to see the stacks found so far, and drop it on one to combine them.</p><p>Layout (dropdown in the header): <br>- <b>Grid</b> shows the board as a square, which gets tiny on small screens. <br>- <b>Wrap</b> fills the screen width and scrolls down, best on phones. <br>- <b>Tight</b> packs the words in one line each, as narrow as possible. <br>&quot;N lines&quot; limits how many lines of a long word are shown, <br>&quot;Reflow&quot; fills gaps when items merge, and <br>&quot;Order&quot; moves the biggest clusters to the front.</p>')" title="<?php echo $mode == 'chain' ? 'Link the words two at a time into one closed chain, clicking one after the other. Every item has exactly two neighbours to which it is linked in a unique way.' : 'Combine items two at a time into categories, clicking one after the other.' ?>">?</button> Combinations:&nbsp;<span id="score"><?php echo $state['score'] ?></span> Mistakes:&nbsp;<span id="mistakes"><?php echo $state['mistakes'] ?></span>
 <?php if ($multiplayer) { ?>
 	Others (combinations/mistakes):&nbsp;<span id="players"></span>
 <?php } ?>
@@ -117,7 +117,9 @@ else {
 	<label><input type="checkbox" name="multiplayer" value="1"<?php echo ($last['multiplayer'] ?? 0) ? ' checked' : '' ?>>Multiplayer</label>
 	<details><summary>Restrict game categories</summary>
 		<div id="types">
-<?php foreach ($mysql->query("select distinct type from category order by type")->fetch_all() as [$type]) { $on = !$lastTypes || in_array($type, $lastTypes); ?>
+<?php // Types without categories of 5+ items are left out; types most players struggle with start off
+	foreach ($mysql->query("select distinct type from category where type not in ('anagram', 'binomial', 'complement', 'compound pair', 'counterpart', 'neighbour', 'opposite', 'relation', 'reversal', 'spoonerism', 'variant') order by type")->fetch_all() as [$type]) {
+		$on = $lastTypes ? in_array($type, $lastTypes) : !in_array($type, ['double', 'hidden', 'grammar', 'pattern']); ?>
 			<button type="button"<?php echo $on ? ' class="on"' : '' ?> onclick="this.firstChild.disabled = !this.classList.toggle('on')"><input type="hidden" name="types[]" value="<?php echo htmlspecialchars($type) ?>"<?php echo $on ? '' : ' disabled' ?>><?php echo htmlspecialchars($type) ?></button>
 <?php } ?>
 		</div>
