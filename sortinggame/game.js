@@ -143,6 +143,8 @@ async function poll() {
 function moved() {
   document.getElementById("score").textContent = score;
   document.getElementById("mistakes").textContent = mistakes;
+  dock.hidden = !selected;
+  if (selected) dock.innerHTML = selected.innerHTML;
   if (document.getElementById('reflow').checked) reflow();
   end(true);
   //After the end screen's trophy, each new achievement gets one, which marks it seen when opened
@@ -155,6 +157,88 @@ function moved() {
 
 //Called by the board when a category is complete
 function categoryDone() {}
+
+
+//The dock keeps the selected item in view while scrolling; clicking it deselects
+const dock = document.createElement('div');
+dock.id = 'dock';
+dock.hidden = true;
+dock.onclick = deselect;
+
+
+//Dragging an item sideways shows the open stacks in a rail at that side; dropping it on one merges it into that stack, anywhere else aborts
+const rail = document.createElement('div');
+rail.id = 'rail';
+rail.hidden = true;
+const ghost = document.createElement('div');
+ghost.id = 'ghost';
+ghost.hidden = true;
+document.body.append(dock, rail, ghost);
+let drag;  // The pressed item and where the press started, with on set once it moves sideways
+let dropped = 0;  // When the last drag ended, so the click it may cause is swallowed
+
+document.getElementById('board').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button');
+  if (b?.index >= 0 && !b.category && !b.pending && rail.hidden) drag = {b, x: e.clientX, y: e.clientY};
+});
+
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) {
+      if (Math.abs(dy) > 10) drag = null;
+      return;
+    }
+    const stacks = [...document.getElementById('board').children].filter(b => b.cluster.length > 1 && !b.category && !b.disabled && b != drag.b);
+    if (!stacks.length) return drag = null;
+    rail.className = dx > 0 ? 'right' : 'left';
+    rail.replaceChildren(...stacks.map(b => {
+      const d = document.createElement('div');
+      d.className = 'cluster';
+      d.style.cssText = b.style.cssText;
+      d.innerHTML = b.innerHTML;
+      d.target = b;
+      return d;
+    }));
+    ghost.innerHTML = drag.b.innerHTML;
+    rail.hidden = ghost.hidden = false;
+    drag.on = true;
+  }
+  ghost.style.left = e.clientX + 'px';
+  ghost.style.top = e.clientY + 'px';
+  rail.querySelector('.over')?.classList.remove('over');
+  document.elementFromPoint(e.clientX, e.clientY)?.closest('#rail > div')?.classList.add('over');
+});
+
+addEventListener('pointerup', async () => {
+  if (!drag?.on) return drag = null;
+  const b = drag.b;
+  drag = null;
+  dropped = performance.now();
+  ghost.hidden = true;
+  const entry = rail.querySelector('.over');
+  if (!entry) return rail.hidden = true;
+  entry.classList.remove('over');
+  if (selected == b || selected == entry.target) deselect();
+  const keep = await combine(entry.target, b);
+  if (keep) {
+    entry.style.cssText = keep.style.cssText;
+    entry.innerHTML = keep.innerHTML;
+  }
+  entry.classList.add(keep ? 'ok' : 'shake');
+  setTimeout(() => rail.hidden = true, 500);
+});
+
+//Once dragging, the touch no longer scrolls, shows the address bar or reloads (Firefox does these despite touch-action), nor cancels the drag by doing so
+document.getElementById('board').addEventListener('touchmove', e => { if (drag?.on) e.preventDefault(); }, {passive: false});
+
+addEventListener('pointercancel', () => {
+  drag = null;
+  rail.hidden = ghost.hidden = true;
+});
+
+addEventListener('click', e => { if (performance.now() - dropped < 400) e.stopPropagation(); }, true);
 
 
 //These automatically run when the page loads: the board is built from the words, the saved state is applied to it

@@ -1,6 +1,6 @@
 // Board logic shared by the game page and the start page; the feedback view uses its helpers esc and stringToLightColor.
 // The page defines check(a, b) (called to merge b's cluster into a's, returns {valid, category, stale, link, swap} or a promise of it, with the category's name when the merge completes it, and stale when it came too late to count;
-// in a chain the link's category, swap when b's cluster comes first, and the category closing the cycle when the chain is finished), moved() (called after every click) and categoryDone(button, category).
+// in a chain the link's category, swap when b's cluster comes first, and the category closing the cycle when the chain is finished), moved() (called after every click and merge) and categoryDone(button, category).
 
 var size = 0;  // Number of columns: of categories, and of items per category, when sorting
 var full = 0;  // Length of a complete cluster: size when sorting, all words in a chain
@@ -133,34 +133,43 @@ function setUpBoard(words) {
       }
       const other = selected;
       selected = 0;
-      button.pending = other.pending = true;
-      const {valid, category, stale, link, swap} = await check(button, other);
-      button.pending = other.pending = false;
-      if (valid) {
-        other.style.filter = "";
-        button.style.filter = "";
-        score += 1;
-        const [keep, gone] = swap ? [other, button] : [button, other];
-        keep.cluster = keep.cluster.concat(gone.cluster);
-        keep.links = keep.links.concat([link], gone.links);
-        showCluster(keep);
-        if (category) {
-          finishCategory(keep, category);
-          categoryDone(keep, category);
-        }
-        hole(gone);
-      } else {
-        if (!stale) mistakes += 1;
-        for (const x of [button, other]) {
-          x.classList.add('shake');
-          x.addEventListener('animationend', () => {
-            x.classList.remove('shake');
-            if (x != selected) x.style.filter = "";
-          }, { once: true });
-        }
-      }
-      moved();
+      combine(button, other);
     };
     b.appendChild(button);
   });
+}
+
+
+
+//Merges other's cluster into button's once the page's check agrees, else shakes both; returns the button keeping the merged cluster, if any
+async function combine(button, other) {
+  button.pending = other.pending = true;
+  const {valid, category, stale, link, swap} = await check(button, other);
+  button.pending = other.pending = false;
+  let keep, gone;
+  if (valid) {
+    other.style.filter = "";
+    button.style.filter = "";
+    score += 1;
+    [keep, gone] = swap ? [other, button] : [button, other];
+    keep.cluster = keep.cluster.concat(gone.cluster);
+    keep.links = keep.links.concat([link], gone.links);
+    showCluster(keep);
+    if (category) {
+      finishCategory(keep, category);
+      categoryDone(keep, category);
+    }
+    hole(gone);
+  } else {
+    if (!stale) mistakes += 1;
+    for (const x of [button, other]) {
+      x.classList.add('shake');
+      x.addEventListener('animationend', () => {
+        x.classList.remove('shake');
+        if (x != selected) x.style.filter = "";
+      }, { once: true });
+    }
+  }
+  moved();
+  return keep;
 }

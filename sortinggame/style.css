@@ -30,9 +30,25 @@ button:hover {background: var(--hover);}
 .achievements img {position: absolute; left: 0; bottom: 0; height: 1em; padding: 0 4px 3px 4px;}
 
 .shake {animation: shake 0.5s; animation-iteration-count: 1;}
+.ok {animation: ok 0.5s;}
+@keyframes ok {from {background: #8d8;}}
+
+/* In a game, vertical swipes on items scroll and sideways ones drag; the board leaves room below for the dock with the selected item */
+body:has(#dock) #board {padding-bottom: 5em;}
+body:has(#dock) #board button {touch-action: pan-y pinch-zoom; user-select: none;}
+#dock, #ghost {position: fixed; background: var(--fg); color: var(--bg); border-radius: 2px; padding: .3em .8em; line-height: 1.5em; max-height: 3em; overflow: hidden; overflow-wrap: anywhere;}
+#dock {bottom: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(20em, 100vw - 32px); box-sizing: border-box; cursor: pointer;}
+#ghost {pointer-events: none; transform: translate(-50%, -150%); max-width: 12em; opacity: .9;}
+#dock .size, #ghost .size {margin-left: .5em; font-weight: bold;}
+#rail {position: fixed; top: 0; bottom: 0; width: min(14em, 45vw); box-sizing: border-box; padding: 4px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: #0006;}
+#rail.left {left: 0;}
+#rail.right {right: 0;}
+#rail[hidden], #dock[hidden], #ghost[hidden] {display: none;}
+#rail div {flex: 1 1 0; max-height: 4.5em; min-height: 0; position: relative; overflow: hidden; overflow-wrap: anywhere; padding: 0 2em 0 .3em; font-size: 16px; line-height: 1.5em; border: 1px solid var(--border); border-radius: 2px;}
+#rail div.over {outline: 3px solid var(--fg); outline-offset: -3px;}
 
 
-#popout {position: fixed; inset: 0; background: #0006; display: flex; align-items: center; justify-content: center;}
+#popout {position: fixed; inset: 0; z-index: 1; background: #0006; display: flex; align-items: center; justify-content: center;}
 #popout[hidden] {display: none;}
 #popout div {background: var(--bg); padding: 1em 2em; border-radius: 4px; max-width: 80vw; max-height: 80vh; overflow-y: auto;}
 #popout div > * {display: block;}
